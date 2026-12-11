@@ -1,0 +1,34 @@
+# AutoTalk LoL
+
+[Leia em português](LEIA-ME.md)
+
+Voice-activated push-to-talk for Windows. AutoTalk LoL listens for sound in the speech range and holds your configured key. Audio is processed on your PC without storing or uploading recordings.
+
+## Download
+
+[Download the Windows ZIP on Gumroad](https://luizfsm.gumroad.com/l/jvcmye). Enter **$0** for a free download, or choose an amount if you want to support the project.
+
+## Setup
+
+1. Extract the ZIP and open `AutoTalkLoL.exe`. Select your microphone.
+2. Match the push-to-talk key in League of Legends. The default is `C`.
+3. Click **Test microphone** and let the app calibrate briefly in silence. Speak and watch the key status. Lower the sensitivity if background sounds open the mic. Raise it if the app misses your voice.
+4. Click **Enable in League**, minimize the window, and return to League. The app only sends the key while the League client or game window is in the foreground. Pause or exit from the system tray.
+
+**Key release delay** is how long the app keeps the key held after speech stops. At 400 ms, pauses shorter than 0.4 seconds keep the mic open.
+
+**Beta.** A player verified voice activation in champion select and in a match on one Windows PC. The mic opened when they spoke and closed when they stopped. For wider compatibility testing, Riot recommends the PBE. Where team voice is available, check that the voice indicator works with the physical key first. Then enable the app and check whether the same indicator reacts to speech. [Riot's Vanguard guidance](https://www.riotgames.com/en/DevRel/vanguard-faq).
+
+## Build from source
+
+Run `./Compilar.ps1` from PowerShell in the extracted source directory. The script uses the Windows .NET Framework C# compiler and writes `AutoTalkLoL.exe` to the same directory.
+
+## Contributing
+
+Use **Issues** to report bugs or suggest improvements. For a bug report, include your AutoTalk LoL version, Windows version, steps to reproduce it, and whether it happened in the microphone test, champion select, or a match.
+
+To submit a change, fork the repository, create a branch, and build locally with `./Compilar.ps1`. Open a pull request describing what changed and how you tested it.
+
+## License
+
+The source code is available under the [MIT License](LICENSE).

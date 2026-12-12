@@ -21,6 +21,12 @@ This GitHub repository hosts the source code. Executables offered by forks or ot
 
 **Beta.** A player verified voice activation in champion select and in a match on one Windows PC. The mic opened when they spoke and closed when they stopped. For wider compatibility testing, Riot recommends the PBE. Where team voice is available, check that the voice indicator works with the physical key first. Then enable the app and check whether the same indicator reacts to speech. [Riot's Vanguard guidance](https://www.riotgames.com/en/DevRel/vanguard-faq).
 
+## Streamer mute (1.1.0 or later)
+
+Click **Choose a key** next to **Global mute shortcut**, then press a key such as **F8** or a shortcut such as **Ctrl+R**, **Alt+R**, or **Ctrl+Alt+R**. The key still goes to the focused app, so you can type normally. Pick a different main key from League push-to-talk. When editing the shortcut, Backspace clears it and Esc cancels the change.
+
+Press your key to mute AutoTalk, even while the app is in the system tray. AutoTalk releases the League push-to-talk key if it is holding it. Your microphone stays available to OBS and other apps. Press the same key again to resume. You can also toggle mute in the app or its tray menu.
+
 ## Build from source
 
 Run `./Compilar.ps1` from PowerShell in the extracted source directory. The script uses the Windows .NET Framework C# compiler and writes `AutoTalkLoL.exe` to the same directory.

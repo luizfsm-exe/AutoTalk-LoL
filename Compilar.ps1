@@ -8,7 +8,7 @@ if (-not (Test-Path -LiteralPath $compiler)) {
     throw 'O compilador do .NET Framework 4 não foi encontrado.'
 }
 
-$sources = @('Program.cs', 'MainWindow.cs', 'Microphone.cs', 'PushToTalk.cs', 'VoiceGate.cs') |
+$sources = @('Program.cs', 'MainWindow.cs', 'Microphone.cs', 'MuteHotkey.cs', 'PushToTalk.cs', 'VoiceGate.cs') |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 $manifest = Join-Path $PSScriptRoot 'AutoTalkLoL.manifest'
 $icon = Join-Path $PSScriptRoot 'AutoTalkLoL.ico'

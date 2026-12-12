@@ -101,7 +101,7 @@ namespace AutoTalkLoL
             catch (Win32Exception) { return false; }
         }
 
-        private static bool IsDown(Keys key) { return (GetAsyncKeyState((int)key) & 0x8000) != 0; }
+        public static bool IsDown(Keys key) { return (GetAsyncKeyState((int)key) & 0x8000) != 0; }
 
         private static void Send(KeyboardEvent entry)
         {

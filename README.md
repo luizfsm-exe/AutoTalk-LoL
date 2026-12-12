@@ -23,7 +23,7 @@ This GitHub repository hosts the source code. Executables offered by forks or ot
 
 ## Streamer mute (1.1.0 or later)
 
-Click **Choose a key** next to **Global mute shortcut**, then press one key by itself, such as **F8** or **NumPad0**. Choose a free key because the shortcut is global while the app is open. Pick a different key from League push-to-talk. When editing the shortcut, Backspace clears it and Esc cancels the change.
+Click **Choose a key** next to **Global mute shortcut**, then press a key such as **F8** or a shortcut such as **Ctrl+R**, **Alt+R**, or **Ctrl+Alt+R**. The key still goes to the focused app, so you can type normally. Pick a different main key from League push-to-talk. When editing the shortcut, Backspace clears it and Esc cancels the change.
 
 Press your key to mute AutoTalk, even while the app is in the system tray. AutoTalk releases the League push-to-talk key if it is holding it. Your microphone stays available to OBS and other apps. Press the same key again to resume. You can also toggle mute in the app or its tray menu.
 

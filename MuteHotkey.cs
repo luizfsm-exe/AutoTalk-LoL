@@ -1,70 +1,46 @@
 using System;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace AutoTalkLoL
 {
-    internal sealed class MuteHotkey : NativeWindow, IDisposable
+    internal sealed class MuteHotkey
     {
-        private const int HotkeyMessage = 0x0312;
-        private const uint NoRepeat = 0x4000;
-
-        private readonly Action onPressed;
-        private int registration;
+        private const Keys SupportedModifiers = Keys.Control | Keys.Alt | Keys.Shift;
+        private readonly Func<Keys, bool> isDown;
+        private bool wasDown;
 
         public Keys Shortcut { get; private set; }
 
-        public MuteHotkey(Action onPressed)
+        public MuteHotkey(Func<Keys, bool> isDown)
         {
-            this.onPressed = onPressed;
-            CreateHandle(new CreateParams { Parent = new IntPtr(-3) }); // HWND_MESSAGE
+            this.isDown = isDown;
         }
 
         public static bool IsSupported(Keys shortcut)
         {
-            return shortcut != Keys.F12 && PushToTalk.IsSupported(shortcut);
+            return (shortcut & ~(Keys.KeyCode | SupportedModifiers)) == Keys.None
+                && PushToTalk.IsSupported(shortcut & Keys.KeyCode);
         }
 
-        public bool TrySet(Keys shortcut)
+        public void Set(Keys shortcut)
         {
-            if (shortcut == Shortcut) return true;
-            if (shortcut == Keys.None)
-            {
-                Unregister();
-                return true;
-            }
-            if (!IsSupported(shortcut)) return false;
-
-            // Keep the old shortcut registered if Windows rejects the replacement.
-            int next = registration == 1 ? 2 : 1;
-            if (!RegisterHotKey(Handle, next, NoRepeat, (uint)shortcut)) return false;
-            Unregister();
-            registration = next;
             Shortcut = shortcut;
-            return true;
+            wasDown = shortcut != Keys.None && isDown(shortcut & Keys.KeyCode);
         }
 
-        protected override void WndProc(ref Message message)
+        public bool Poll()
         {
-            if (message.Msg == HotkeyMessage && registration != 0 && message.WParam.ToInt32() == registration)
-                onPressed();
-            else base.WndProc(ref message);
-        }
+            if (Shortcut == Keys.None) return false;
+            bool down = isDown(Shortcut & Keys.KeyCode);
+            bool pressed = down && !wasDown;
+            wasDown = down;
+            if (!pressed || isDown(Keys.LWin) || isDown(Keys.RWin)) return false;
 
-        private void Unregister()
-        {
-            if (registration != 0) UnregisterHotKey(Handle, registration);
-            registration = 0;
-            Shortcut = Keys.None;
+            Keys modifiers = Keys.None;
+            if (isDown(Keys.ControlKey)) modifiers |= Keys.Control;
+            if (isDown(Keys.Menu)) modifiers |= Keys.Alt;
+            if (isDown(Keys.ShiftKey)) modifiers |= Keys.Shift;
+            return modifiers == (Shortcut & SupportedModifiers);
         }
-
-        public void Dispose()
-        {
-            Unregister();
-            if (Handle != IntPtr.Zero) DestroyHandle();
-        }
-
-        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
-        [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr window, int id);
     }
 }

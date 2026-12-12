@@ -25,7 +25,7 @@ A Riot não lista este app como aprovado. Seu cliente do LoL precisa aceitar eve
 
 ## Atalho para streamers (versão 1.1.0 ou posterior)
 
-Clique em **Escolher tecla**, ao lado de **Atalho global para mutar**, e pressione uma tecla só, como **F8** ou **0 do numpad**. Use uma tecla livre, pois o atalho funciona globalmente enquanto o app estiver aberto. Escolha uma tecla diferente da tecla de voz do LoL. Durante a configuração, Backspace remove o atalho e Esc cancela a mudança.
+Clique em **Escolher tecla**, ao lado de **Atalho global para mutar**, e pressione uma tecla, como **F8**, ou uma combinação, como **Ctrl+R**, **Alt+R** ou **Ctrl+Alt+R**. A tecla continua chegando ao app em foco, então você pode digitar normalmente. Escolha uma tecla principal diferente da tecla de voz do LoL. Durante a configuração, Backspace remove o atalho e Esc cancela a mudança.
 
 Pressione a tecla escolhida para mutar o AutoTalk, mesmo com o app na bandeja. Se ele estiver segurando a tecla de voz do LoL, solta na hora. Seu microfone continua disponível no OBS e nos outros aplicativos. Pressione a mesma tecla para voltar à ativação por voz. Também dá para mutar e desmutar pela janela ou pelo menu da bandeja.
 

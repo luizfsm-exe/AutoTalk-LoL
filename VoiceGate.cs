@@ -21,6 +21,7 @@ namespace AutoTalkLoL
         public double Level { get; private set; }
         public double Threshold { get; private set; }
         public bool IsOpen { get; private set; }
+        public bool IsMuted { get; private set; }
         public bool IsCalibrating { get { return calibrationFrames > 0; } }
 
         public VoiceGate() { Reset(true); }
@@ -38,6 +39,12 @@ namespace AutoTalkLoL
         {
             voicedFrames = quietFrames = 0;
             IsOpen = false;
+        }
+
+        public void SetMuted(bool muted)
+        {
+            IsMuted = muted;
+            ClearActivity();
         }
 
         public void Process(short[] samples, int sensitivity, int releaseMs)
@@ -66,6 +73,7 @@ namespace AutoTalkLoL
                 UpdateNoiseFloor(0.055);
                 return;
             }
+            if (IsMuted) return;
 
             bool aboveThreshold = Level >= Threshold - (IsOpen ? 4 : 0);
             bool inSpeechBand = speechBandEnergy >= fullEnergy * 0.16;

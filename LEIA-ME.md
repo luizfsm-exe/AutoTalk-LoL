@@ -23,6 +23,12 @@ A Riot não lista este app como aprovado. Seu cliente do LoL precisa aceitar eve
 
 **Tempo para soltar a tecla.** O padrão de 400 ms espera 0,4 segundo de silêncio antes de soltar. Voltar a falar nesse intervalo reinicia a espera e mantém a tecla pressionada.
 
+## Atalho para streamers (versão 1.1.0 ou posterior)
+
+Pressione **Ctrl+Shift+F10** para mutar o AutoTalk, mesmo com o app na bandeja. Se ele estiver segurando a tecla do LoL, solta na hora e fica mutado até você reativar. Seu microfone continua disponível no OBS e nos outros aplicativos. Pressione o atalho de novo para voltar a usar a ativação por voz. Também dá para mutar e desmutar pela janela ou pelo menu da bandeja.
+
+Para configurar outra combinação, clique em **Atalho global para mutar** e pressione uma tecla com Ctrl ou Alt. Escolha uma combinação que você não usa no OBS nem em outro app. No campo do atalho, Backspace desativa a combinação e Esc cancela a alteração.
+
 ## Teste no LoL
 
 O funcionamento foi confirmado na seleção de campeões e dentro de uma partida em um PC com Windows. O microfone abriu ao falar e fechou depois da pausa.

@@ -7,8 +7,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("AutoTalk LoL")]
 [assembly: AssemblyDescription("Voice-activated push-to-talk")]
 [assembly: AssemblyProduct("AutoTalk LoL")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace AutoTalkLoL
 {

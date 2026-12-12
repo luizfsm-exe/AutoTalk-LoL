@@ -10,6 +10,7 @@ namespace AutoTalkLoL
     internal sealed class MainWindow : Form, IMessageFilter
     {
         private enum Mode { Paused, League, Test }
+        private enum ShortcutInput { None, PushToTalk, Mute }
 
         private static readonly Color Background = Color.FromArgb(23, 27, 34);
         private static readonly Color PanelColor = Color.FromArgb(33, 40, 51);
@@ -24,9 +25,12 @@ namespace AutoTalkLoL
         private readonly Timer timer = new Timer();
         private readonly ComboBox devices = new ComboBox();
         private readonly Button keyButton = new Button();
+        private readonly Button muteShortcutButton = new Button();
         private readonly Button activateButton = new Button();
         private readonly Button testButton = new Button();
+        private readonly Button muteButton = new Button();
         private readonly ToolStripMenuItem trayToggle = new ToolStripMenuItem();
+        private readonly ToolStripMenuItem trayMute = new ToolStripMenuItem();
         private readonly Label status = new Label();
         private readonly Label sensitivityText = new Label();
         private readonly Label delayText = new Label();
@@ -36,17 +40,19 @@ namespace AutoTalkLoL
         private readonly NotifyIcon tray = new NotifyIcon();
         private readonly Icon applicationIcon;
         private readonly Icon trayIcon;
+        private readonly MuteHotkey muteHotkey;
         private readonly string settingsPath = Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData), Program.AppName, "preferencias.txt");
         private readonly string previousSettingsPath = Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData), "VozSemTecla", "preferencias.txt");
 
         private Keys key = Keys.C;
+        private Keys muteShortcut = MuteHotkey.DefaultShortcut;
         private Microphone microphone;
         private Mode mode;
         private long lastFrame;
         private IntPtr lastTarget;
-        private bool pickingKey;
+        private ShortcutInput shortcutInput;
         private bool exiting;
         private bool updatingDevices;
         private bool testReceivedDown;
@@ -67,15 +73,21 @@ namespace AutoTalkLoL
             Font = new Font("Segoe UI", 10f);
             AutoScaleMode = AutoScaleMode.Font;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(548, 535);
-            MinimumSize = new Size(510, 575);
+            ClientSize = new Size(548, 589);
+            MinimumSize = new Size(510, 629);
             MaximizeBox = false;
 
             BuildInterface();
             if (loadPreferences) LoadSettings();
             else RefreshDevices("");
-            RefreshControls();
             BuildTray();
+            if (loadPreferences)
+            {
+                muteHotkey = new MuteHotkey(MuteHotkeyPressed);
+                muteHotkey.TrySet(muteShortcut);
+                tray.Visible = true;
+            }
+            RefreshControls();
 
             timer.Interval = 15;
             timer.Tick += Tick;
@@ -146,7 +158,7 @@ namespace AutoTalkLoL
             keyButton.Click += delegate
             {
                 StopMode();
-                pickingKey = true;
+                shortcutInput = ShortcutInput.PushToTalk;
                 keyButton.Text = T("Press a key…", "Pressione…");
                 errorStatus = null;
                 SetStatus(T("Press a key. Esc cancels.", "Pressione uma tecla. Esc cancela."), Accent);
@@ -154,6 +166,24 @@ namespace AutoTalkLoL
             keyRow.Controls.Add(keyButton, 1, 0);
             keyRow.Margin = new Padding(0, 0, 0, 12);
             layout.Controls.Add(keyRow);
+
+            TableLayoutPanel muteRow = SplitRow();
+            Label muteLabel = LabelFor(T("Global mute shortcut", "Atalho global para mutar"), Foreground, 0);
+            muteLabel.Anchor = AnchorStyles.Left;
+            muteRow.Controls.Add(muteLabel, 0, 0);
+            SetupButton(muteShortcutButton, "", false);
+            muteShortcutButton.AccessibleName = muteLabel.Text;
+            muteShortcutButton.Click += delegate
+            {
+                if (muteHotkey == null) return;
+                shortcutInput = ShortcutInput.Mute;
+                muteShortcutButton.Text = T("Press shortcut…", "Pressione…");
+                SetStatus(T("Use Ctrl or Alt + a key. Backspace turns off. Esc cancels.",
+                    "Use Ctrl ou Alt + uma tecla. Backspace desativa. Esc cancela."), Accent);
+            };
+            muteRow.Controls.Add(muteShortcutButton, 1, 0);
+            muteRow.Margin = new Padding(0, 0, 0, 12);
+            layout.Controls.Add(muteRow);
 
             SetupSlider(sensitivity, sensitivityText, T("Sensitivity", "Sensibilidade"), 0, 100, 5, 65);
             layout.Controls.Add(sensitivityText);
@@ -184,6 +214,9 @@ namespace AutoTalkLoL
                 else StartMode(Mode.Test);
             };
             actions.Controls.Add(testButton);
+            SetupButton(muteButton, "", false);
+            muteButton.Click += delegate { ToggleMute(); };
+            actions.Controls.Add(muteButton);
             layout.Controls.Add(actions);
             Label trayHint = LabelFor(T("Minimize to keep the app in the system tray.", "Minimize para deixar o app na bandeja."), Secondary, 0);
             trayHint.Margin = new Padding(0, 10, 0, 0);
@@ -195,15 +228,15 @@ namespace AutoTalkLoL
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add(T("Open settings", "Abrir configurações"), null, delegate { ShowWindow(); });
             menu.Items.Add(trayToggle);
-            trayToggle.Text = activateButton.Text;
             trayToggle.Click += delegate { ToggleLeague(); };
+            menu.Items.Add(trayMute);
+            trayMute.Click += delegate { ToggleMute(); };
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(T("Exit", "Sair"), null, delegate { exiting = true; Close(); });
             tray.ContextMenuStrip = menu;
             tray.Icon = trayIcon;
             tray.Text = Program.AppName + " • " + T("Paused", "Pausado");
             tray.DoubleClick += delegate { ShowWindow(); };
-            tray.Visible = true;
         }
 
         private static TableLayoutPanel SplitRow()
@@ -265,6 +298,21 @@ namespace AutoTalkLoL
             else StartMode(Mode.League);
         }
 
+        private void ToggleMute()
+        {
+            gate.SetMuted(!gate.IsMuted);
+            if (gate.IsMuted) ReleaseKey();
+            testReceivedDown = testReceivedUp = false;
+            RefreshControls();
+            RefreshStatus(lastTarget);
+        }
+
+        private void MuteHotkeyPressed()
+        {
+            if (shortcutInput == ShortcutInput.Mute) FinishShortcutSelection();
+            else if (shortcutInput == ShortcutInput.None) ToggleMute();
+        }
+
         private void StartMode(Mode next)
         {
             StopMode();
@@ -279,7 +327,7 @@ namespace AutoTalkLoL
                 mode = next;
                 testReceivedDown = testReceivedUp = false;
                 RefreshControls();
-                SetStatus(CalibrationMessage(), Secondary);
+                RefreshStatus(IntPtr.Zero);
             }
             catch (InvalidOperationException error)
             {
@@ -291,7 +339,7 @@ namespace AutoTalkLoL
         private void StopMode()
         {
             mode = Mode.Paused;
-            pickingKey = false;
+            shortcutInput = ShortcutInput.None;
             lastTarget = IntPtr.Zero;
             errorStatus = null;
             ReleaseKey();
@@ -311,7 +359,7 @@ namespace AutoTalkLoL
             if (mode == Mode.Paused)
             {
                 if (keyboard.IsHeld) ReleaseKey();
-                if (!pickingKey) RefreshStatus(IntPtr.Zero);
+                RefreshStatus(IntPtr.Zero);
                 return;
             }
 
@@ -371,9 +419,17 @@ namespace AutoTalkLoL
 
         private void RefreshControls()
         {
-            keyButton.Text = new KeysConverter().ConvertToString(key);
+            if (shortcutInput != ShortcutInput.PushToTalk) keyButton.Text = new KeysConverter().ConvertToString(key);
+            if (shortcutInput != ShortcutInput.Mute)
+            {
+                muteShortcutButton.Text = muteShortcut == Keys.None ? T("Off", "Desativado") : MuteHotkey.Format(muteShortcut);
+                if (muteHotkey != null && muteHotkey.Shortcut != muteShortcut)
+                    muteShortcutButton.Text += T(" (unavailable)", " (indisponível)");
+            }
             activateButton.Text = mode == Mode.League ? T("Pause", "Pausar") : T("Enable in League", "Ativar no LoL");
             testButton.Text = mode == Mode.Test ? T("Stop test", "Encerrar teste") : T("Test microphone", "Testar microfone");
+            muteButton.Text = gate.IsMuted ? T("Unmute LoL", "Desmutar LoL") : T("Mute LoL", "Mutar LoL");
+            trayMute.Text = muteButton.Text;
             trayToggle.Text = activateButton.Text;
             RefreshSliderLabels();
         }
@@ -386,7 +442,14 @@ namespace AutoTalkLoL
 
         private void RefreshStatus(IntPtr target)
         {
+            string activity = gate.IsMuted ? T("Muted", "Mutado") : mode == Mode.League ? T("Enabled in League", "Ativo no LoL") :
+                mode == Mode.Test ? T("Test", "Teste") : T("Paused", "Pausado");
+            string tip = Program.AppName + " • " + activity;
+            if (tray.Text != tip) tray.Text = tip;
+
+            if (shortcutInput != ShortcutInput.None) return;
             if (errorStatus != null) SetStatus(errorStatus, Warning);
+            else if (gate.IsMuted) SetStatus(T("Muted • AutoTalk will not activate League voice.", "Mutado • O AutoTalk não abre o voice do LoL."), Warning);
             else if (mode == Mode.Paused) SetStatus(T("Paused", "Pausado"), Secondary);
             else if (gate.IsCalibrating) SetStatus(CalibrationMessage(), Secondary);
             else if (mode == Mode.Test)
@@ -399,11 +462,6 @@ namespace AutoTalkLoL
             else if (target == IntPtr.Zero) SetStatus(T("Enabled • Waiting for the League window", "Ativo • Aguardando a janela do LoL"), Secondary);
             else if (keyboard.IsHeld) SetStatus(T("Enabled • Key held", "Ativo • Tecla pressionada"), Accent);
             else SetStatus(T("Enabled • Waiting for speech", "Ativo • Aguardando fala"), Accent);
-
-            string activity = mode == Mode.League ? T("Enabled in League", "Ativo no LoL") :
-                mode == Mode.Test ? T("Test", "Teste") : T("Paused", "Pausado");
-            string tip = Program.AppName + " • " + activity;
-            if (tray.Text != tip) tray.Text = tip;
         }
 
         private void SetStatus(string message, Color color)
@@ -425,21 +483,21 @@ namespace AutoTalkLoL
             bool up = message.Msg == 0x0101 || message.Msg == 0x0105;
             if (!down && !up) return false;
             Keys input = (Keys)message.WParam.ToInt32();
-            if (pickingKey && down)
+            if (shortcutInput != ShortcutInput.None)
             {
-                if (input != Keys.Escape)
+                if (!down) return true;
+                if (input == Keys.Escape) FinishShortcutSelection();
+                else if (shortcutInput == ShortcutInput.Mute) PickMuteShortcut(input);
+                else if (!PushToTalk.IsSupported(input) || ModifierKeys != Keys.None)
                 {
-                    if (!PushToTalk.IsSupported(input) || ModifierKeys != Keys.None)
-                    {
-                        SetStatus(T("Use a single keyboard key. Esc cancels.", "Use uma única tecla do teclado. Esc cancela."), Warning);
-                        return true;
-                    }
+                    SetStatus(T("Use a single keyboard key. Esc cancels.", "Use uma única tecla do teclado. Esc cancela."), Warning);
+                }
+                else
+                {
                     key = input;
                     SaveSettings();
+                    FinishShortcutSelection();
                 }
-                pickingKey = false;
-                RefreshControls();
-                RefreshStatus(IntPtr.Zero);
                 return true;
             }
             if (mode != Mode.Test || input != key) return false;
@@ -450,6 +508,34 @@ namespace AutoTalkLoL
             }
             if (up && testReceivedDown && !keyboard.IsHeld) testReceivedUp = true;
             return true;
+        }
+
+        private void PickMuteShortcut(Keys input)
+        {
+            if (input == Keys.ControlKey || input == Keys.Menu || input == Keys.ShiftKey) return;
+            Keys shortcut = input | ModifierKeys;
+            if (shortcut == Keys.Back) shortcut = Keys.None;
+            if (shortcut != Keys.None && !MuteHotkey.IsSupported(shortcut))
+            {
+                SetStatus(T("Choose Ctrl or Alt + a key other than F12. Esc cancels.",
+                    "Use Ctrl ou Alt + uma tecla que não seja F12. Esc cancela."), Warning);
+                return;
+            }
+            if (!muteHotkey.TrySet(shortcut))
+            {
+                SetStatus(T("Shortcut unavailable. Try another or press Esc.", "Atalho indisponível. Tente outro ou pressione Esc."), Warning);
+                return;
+            }
+            muteShortcut = shortcut;
+            SaveSettings();
+            FinishShortcutSelection();
+        }
+
+        private void FinishShortcutSelection()
+        {
+            shortcutInput = ShortcutInput.None;
+            RefreshControls();
+            RefreshStatus(lastTarget);
         }
 
         private string DeviceName()
@@ -487,6 +573,8 @@ namespace AutoTalkLoL
                     if (lines.Length > 1 && int.TryParse(lines[1], out value)) sensitivity.Value = Math.Max(sensitivity.Minimum, Math.Min(sensitivity.Maximum, value));
                     if (lines.Length > 2 && int.TryParse(lines[2], out value)) delay.Value = Math.Max(delay.Minimum, Math.Min(delay.Maximum, value));
                     if (lines.Length > 3) device = lines[3];
+                    if (lines.Length > 4 && int.TryParse(lines[4], out value)
+                        && (value == (int)Keys.None || MuteHotkey.IsSupported((Keys)value))) muteShortcut = (Keys)value;
                 }
             }
             catch (IOException) { }
@@ -500,7 +588,7 @@ namespace AutoTalkLoL
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(settingsPath));
-                File.WriteAllLines(settingsPath, new string[] { ((int)key).ToString(), sensitivity.Value.ToString(), delay.Value.ToString(), DeviceName() });
+                File.WriteAllLines(settingsPath, new string[] { ((int)key).ToString(), sensitivity.Value.ToString(), delay.Value.ToString(), DeviceName(), ((int)muteShortcut).ToString() });
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -515,7 +603,8 @@ namespace AutoTalkLoL
 
         private void HideToTray()
         {
-            if (mode == Mode.Test || pickingKey) StopMode();
+            if (mode == Mode.Test || shortcutInput == ShortcutInput.PushToTalk) StopMode();
+            else if (shortcutInput == ShortcutInput.Mute) FinishShortcutSelection();
             Hide();
         }
 
@@ -547,6 +636,7 @@ namespace AutoTalkLoL
             if (disposing)
             {
                 ReleaseKey();
+                if (muteHotkey != null) muteHotkey.Dispose();
                 if (microphone != null) microphone.Dispose();
                 Application.RemoveMessageFilter(this);
                 timer.Dispose();

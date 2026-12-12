@@ -4,7 +4,11 @@
 
 Utilitário portátil para Windows 10 e 11. Ele analisa o áudio do microfone localmente e usa a entrada de teclado do Windows para segurar a tecla de **pressionar para falar**. O app não grava nem envia áudio.
 
-[Baixe o ZIP para Windows no Gumroad](https://luizfsm.gumroad.com/l/jvcmye). Digite **$0** para baixar de graça ou escolha um valor se quiser apoiar o projeto.
+## Download oficial para Windows
+
+**O Gumroad é o único canal oficial para baixar o ZIP com o `AutoTalkLoL.exe`.** [Baixe o AutoTalk LoL no Gumroad](https://luizfsm.gumroad.com/l/jvcmye). Digite **$0** para baixar de graça ou escolha um valor se quiser apoiar o projeto.
+
+Este repositório do GitHub hospeda o código-fonte. Executáveis oferecidos em forks ou em outros sites são downloads de terceiros, mesmo quando usam o nome AutoTalk LoL.
 
 ## Como usar
 

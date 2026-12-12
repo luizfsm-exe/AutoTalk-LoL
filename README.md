@@ -4,9 +4,11 @@
 
 Voice-activated push-to-talk for Windows. AutoTalk LoL listens for sound in the speech range and holds your configured key. Audio is processed on your PC without storing or uploading recordings.
 
-## Download
+## Official Windows download
 
-[Download the Windows ZIP on Gumroad](https://luizfsm.gumroad.com/l/jvcmye). Enter **$0** for a free download, or choose an amount if you want to support the project.
+**Gumroad is the only official source for the Windows ZIP containing `AutoTalkLoL.exe`.** [Download AutoTalk LoL on Gumroad](https://luizfsm.gumroad.com/l/jvcmye). Enter **$0** for a free download, or choose an amount if you want to support the project.
+
+This GitHub repository hosts the source code. Executables offered by forks or other sites are third-party downloads, even if they use the AutoTalk LoL name.
 
 ## Setup
 

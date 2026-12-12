@@ -8,7 +8,6 @@ namespace AutoTalkLoL
     {
         private const int HotkeyMessage = 0x0312;
         private const uint NoRepeat = 0x4000;
-        public const Keys DefaultShortcut = Keys.Control | Keys.Shift | Keys.F10;
 
         private readonly Action onPressed;
         private int registration;
@@ -23,18 +22,7 @@ namespace AutoTalkLoL
 
         public static bool IsSupported(Keys shortcut)
         {
-            Keys key = shortcut & Keys.KeyCode;
-            return (shortcut & (Keys.Control | Keys.Alt)) != Keys.None
-                && (shortcut & ~(Keys.KeyCode | Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None
-                && key != Keys.F12 && PushToTalk.IsSupported(key);
-        }
-
-        public static string Format(Keys shortcut)
-        {
-            string display = (shortcut & Keys.Control) != Keys.None ? "Ctrl+" : "";
-            if ((shortcut & Keys.Alt) != Keys.None) display += "Alt+";
-            if ((shortcut & Keys.Shift) != Keys.None) display += "Shift+";
-            return display + new KeysConverter().ConvertToString(shortcut & Keys.KeyCode);
+            return shortcut != Keys.F12 && PushToTalk.IsSupported(shortcut);
         }
 
         public bool TrySet(Keys shortcut)
@@ -47,14 +35,9 @@ namespace AutoTalkLoL
             }
             if (!IsSupported(shortcut)) return false;
 
-            uint modifiers = NoRepeat;
-            if ((shortcut & Keys.Alt) != Keys.None) modifiers |= 0x0001;
-            if ((shortcut & Keys.Control) != Keys.None) modifiers |= 0x0002;
-            if ((shortcut & Keys.Shift) != Keys.None) modifiers |= 0x0004;
-
             // Keep the old shortcut registered if Windows rejects the replacement.
             int next = registration == 1 ? 2 : 1;
-            if (!RegisterHotKey(Handle, next, modifiers, (uint)(shortcut & Keys.KeyCode))) return false;
+            if (!RegisterHotKey(Handle, next, NoRepeat, (uint)shortcut)) return false;
             Unregister();
             registration = next;
             Shortcut = shortcut;

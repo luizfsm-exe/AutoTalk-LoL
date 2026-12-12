@@ -47,7 +47,7 @@ namespace AutoTalkLoL
             Environment.SpecialFolder.LocalApplicationData), "VozSemTecla", "preferencias.txt");
 
         private Keys key = Keys.C;
-        private Keys muteShortcut = MuteHotkey.DefaultShortcut;
+        private Keys muteShortcut = Keys.None;
         private Microphone microphone;
         private Mode mode;
         private long lastFrame;
@@ -177,9 +177,9 @@ namespace AutoTalkLoL
             {
                 if (muteHotkey == null) return;
                 shortcutInput = ShortcutInput.Mute;
-                muteShortcutButton.Text = T("Press shortcut…", "Pressione…");
-                SetStatus(T("Use Ctrl or Alt + a key. Backspace turns off. Esc cancels.",
-                    "Use Ctrl ou Alt + uma tecla. Backspace desativa. Esc cancela."), Accent);
+                muteShortcutButton.Text = T("Press a key…", "Pressione…");
+                SetStatus(T("Press one key. Backspace clears it. Esc cancels.",
+                    "Pressione uma tecla só. Backspace remove. Esc cancela."), Accent);
             };
             muteRow.Controls.Add(muteShortcutButton, 1, 0);
             muteRow.Margin = new Padding(0, 0, 0, 12);
@@ -310,6 +310,8 @@ namespace AutoTalkLoL
         private void MuteHotkeyPressed()
         {
             if (shortcutInput == ShortcutInput.Mute) FinishShortcutSelection();
+            else if (shortcutInput == ShortcutInput.PushToTalk)
+                SetStatus(T("Choose a different key from the mute shortcut.", "Escolha uma tecla diferente do atalho de mute."), Warning);
             else if (shortcutInput == ShortcutInput.None) ToggleMute();
         }
 
@@ -422,7 +424,7 @@ namespace AutoTalkLoL
             if (shortcutInput != ShortcutInput.PushToTalk) keyButton.Text = new KeysConverter().ConvertToString(key);
             if (shortcutInput != ShortcutInput.Mute)
             {
-                muteShortcutButton.Text = muteShortcut == Keys.None ? T("Off", "Desativado") : MuteHotkey.Format(muteShortcut);
+                muteShortcutButton.Text = muteShortcut == Keys.None ? T("Choose a key", "Escolher tecla") : new KeysConverter().ConvertToString(muteShortcut);
                 if (muteHotkey != null && muteHotkey.Shortcut != muteShortcut)
                     muteShortcutButton.Text += T(" (unavailable)", " (indisponível)");
             }
@@ -492,6 +494,10 @@ namespace AutoTalkLoL
                 {
                     SetStatus(T("Use a single keyboard key. Esc cancels.", "Use uma única tecla do teclado. Esc cancela."), Warning);
                 }
+                else if (input == muteShortcut)
+                {
+                    SetStatus(T("Choose a different key from the mute shortcut.", "Escolha uma tecla diferente do atalho de mute."), Warning);
+                }
                 else
                 {
                     key = input;
@@ -512,13 +518,22 @@ namespace AutoTalkLoL
 
         private void PickMuteShortcut(Keys input)
         {
+            if (ModifierKeys != Keys.None)
+            {
+                SetStatus(T("Use one key without Ctrl, Alt, or Shift.", "Use uma tecla só, sem Ctrl, Alt ou Shift."), Warning);
+                return;
+            }
             if (input == Keys.ControlKey || input == Keys.Menu || input == Keys.ShiftKey) return;
-            Keys shortcut = input | ModifierKeys;
-            if (shortcut == Keys.Back) shortcut = Keys.None;
+            Keys shortcut = input == Keys.Back ? Keys.None : input;
             if (shortcut != Keys.None && !MuteHotkey.IsSupported(shortcut))
             {
-                SetStatus(T("Choose Ctrl or Alt + a key other than F12. Esc cancels.",
-                    "Use Ctrl ou Alt + uma tecla que não seja F12. Esc cancela."), Warning);
+                SetStatus(T("That key is unavailable. Try a letter, a number, or F8.",
+                    "Essa tecla está indisponível. Tente uma letra, um número ou F8."), Warning);
+                return;
+            }
+            if (shortcut == key)
+            {
+                SetStatus(T("Choose a different key from League push-to-talk.", "Escolha uma tecla diferente da tecla de voz do LoL."), Warning);
                 return;
             }
             if (!muteHotkey.TrySet(shortcut))
@@ -574,7 +589,7 @@ namespace AutoTalkLoL
                     if (lines.Length > 2 && int.TryParse(lines[2], out value)) delay.Value = Math.Max(delay.Minimum, Math.Min(delay.Maximum, value));
                     if (lines.Length > 3) device = lines[3];
                     if (lines.Length > 4 && int.TryParse(lines[4], out value)
-                        && (value == (int)Keys.None || MuteHotkey.IsSupported((Keys)value))) muteShortcut = (Keys)value;
+                        && MuteHotkey.IsSupported((Keys)value) && (Keys)value != key) muteShortcut = (Keys)value;
                 }
             }
             catch (IOException) { }
